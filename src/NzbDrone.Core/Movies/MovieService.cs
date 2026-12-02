@@ -61,13 +61,17 @@ namespace NzbDrone.Core.Movies
         private readonly IAutoTaggingService _autoTaggingService;
         private readonly Logger _logger;
 
-        public MovieService(IMovieRepository movieRepository,
+        private readonly NzbDrone.Core.Download.OfflineStorageHolds _offlineHolds;
+
+        public MovieService(NzbDrone.Core.Download.OfflineStorageHolds offlineHolds,
+                            IMovieRepository movieRepository,
                             IEventAggregator eventAggregator,
                             IConfigService configService,
                             IBuildMoviePaths moviePathBuilder,
                             IAutoTaggingService autoTaggingService,
                             Logger logger)
         {
+            _offlineHolds = offlineHolds;
             _movieRepository = movieRepository;
             _eventAggregator = eventAggregator;
             _configService = configService;
@@ -453,7 +457,8 @@ namespace NzbDrone.Core.Movies
                 _logger.Debug("Detaching movie {0} from file.", movie.Id);
                 movie.MovieFileId = 0;
 
-                if (message.Reason != DeleteMediaFileReason.Upgrade && _configService.AutoUnmonitorPreviouslyDownloadedMovies)
+                if (message.Reason != DeleteMediaFileReason.Upgrade && _configService.AutoUnmonitorPreviouslyDownloadedMovies &&
+                    !_offlineHolds.Covered(NzbDrone.Core.Download.OfflineStorageHolds.Item(movie)))
                 {
                     movie.Monitored = false;
                 }

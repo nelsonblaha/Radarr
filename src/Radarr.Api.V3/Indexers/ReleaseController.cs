@@ -38,18 +38,22 @@ namespace Radarr.Api.V3.Indexers
 
         private readonly ICached<RemoteMovie> _remoteMovieCache;
 
-        public ReleaseController(IFetchAndParseRss rssFetcherAndParser,
-                             ISearchForReleases releaseSearchService,
-                             IMakeDownloadDecision downloadDecisionMaker,
-                             IPrioritizeDownloadDecision prioritizeDownloadDecision,
-                             IDownloadService downloadService,
-                             IMovieService movieService,
-                             IHistoryService historyService,
-                             ICacheManager cacheManager,
-                             IQualityProfileService qualityProfileService,
-                             Logger logger)
+        private readonly OfflineStorageHolds _offlineHolds;
+
+        public ReleaseController(OfflineStorageHolds offlineHolds,
+                                 IFetchAndParseRss rssFetcherAndParser,
+                                 ISearchForReleases releaseSearchService,
+                                 IMakeDownloadDecision downloadDecisionMaker,
+                                 IPrioritizeDownloadDecision prioritizeDownloadDecision,
+                                 IDownloadService downloadService,
+                                 IMovieService movieService,
+                                 IHistoryService historyService,
+                                 ICacheManager cacheManager,
+                                 IQualityProfileService qualityProfileService,
+                                 Logger logger)
             : base(qualityProfileService)
         {
+            _offlineHolds = offlineHolds;
             _rssFetcherAndParser = rssFetcherAndParser;
             _releaseSearchService = releaseSearchService;
             _downloadDecisionMaker = downloadDecisionMaker;
@@ -77,6 +81,10 @@ namespace Radarr.Api.V3.Indexers
 
                 throw new NzbDroneClientException(HttpStatusCode.NotFound, "Couldn't find requested release in cache, try searching again");
             }
+
+            // Preserve the original parser coverage before any caller-supplied overrides.
+            using var originalLease = _offlineHolds.Admit(OfflineStorageHolds.Members(remoteMovie));
+            remoteMovie = remoteMovie.CopyForGrab();
 
             try
             {

@@ -34,7 +34,10 @@ namespace NzbDrone.Core.MediaFiles.MovieImport
         private readonly IManageCommandQueue _commandQueueManager;
         private readonly Logger _logger;
 
-        public ImportApprovedMovie(IUpgradeMediaFiles movieFileUpgrader,
+        private readonly NzbDrone.Core.Download.OfflineStorageHolds _offlineHolds;
+
+        public ImportApprovedMovie(NzbDrone.Core.Download.OfflineStorageHolds offlineHolds,
+                                   IUpgradeMediaFiles movieFileUpgrader,
                                    IMediaFileService mediaFileService,
                                    IExtraService extraService,
                                    IExistingExtraFiles existingExtraFiles,
@@ -44,6 +47,7 @@ namespace NzbDrone.Core.MediaFiles.MovieImport
                                    IManageCommandQueue commandQueueManager,
                                    Logger logger)
         {
+            _offlineHolds = offlineHolds;
             _movieFileUpgrader = movieFileUpgrader;
             _mediaFileService = mediaFileService;
             _extraService = extraService;
@@ -57,6 +61,8 @@ namespace NzbDrone.Core.MediaFiles.MovieImport
 
         public List<ImportResult> Import(List<ImportDecision> decisions, bool newDownload, DownloadClientItem downloadClientItem = null, ImportMode importMode = ImportMode.Auto)
         {
+            using var offlineLease = _offlineHolds.Admit(decisions.Where(d => d.Approved).Select(d => OfflineStorageHolds.Item(d.LocalMovie.Movie)), importing: true);
+
             _logger.Debug("Decisions: {0}", decisions.Count);
 
             // I added a null op for the rare case that the quality is null. TODO: find out why that would even happen in the first place.

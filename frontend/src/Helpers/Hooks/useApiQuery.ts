@@ -43,7 +43,7 @@ function useApiQuery<T>(options: QueryOptions<T>) {
       path: apiRoot + options.path,
       headers: {
         ...options.headers,
-        'X-Api-Key': window.Radarr.apiKey,
+        ...(window.Radarr.apiKey ? { 'X-Api-Key': window.Radarr.apiKey } : {}),
       },
     };
   }, [options]);
@@ -56,6 +56,10 @@ function useApiQuery<T>(options: QueryOptions<T>) {
         headers,
         signal,
       });
+
+      if (response.status === 401 && response.headers.get('X-Blaha-Session') === 'required') {
+        window.location.reload();
+      }
 
       if (!response.ok) {
         // eslint-disable-next-line init-declarations

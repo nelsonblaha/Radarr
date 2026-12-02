@@ -26,6 +26,8 @@ namespace NzbDrone.Core.Parser.Model
             Languages = new List<Language>();
         }
 
+        public RemoteMovie CopyForGrab() => (RemoteMovie)MemberwiseClone();
+
         public override string ToString()
         {
             return Release.Title;
