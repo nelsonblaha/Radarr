@@ -19,6 +19,7 @@ import InfoLabel from 'Components/InfoLabel';
 import IconButton from 'Components/Link/IconButton';
 import Marquee from 'Components/Marquee';
 import MonitorToggleButton from 'Components/MonitorToggleButton';
+import OfflineStorage from 'Components/OfflineStorage/OfflineStorage';
 import PageContent from 'Components/Page/PageContent';
 import PageContentBody from 'Components/Page/PageContentBody';
 import PageToolbar from 'Components/Page/Toolbar/PageToolbar';
@@ -888,6 +889,11 @@ function MovieDetails({ movieId }: MovieDetailsProps) {
         </div>
 
         <div className={styles.contentContainer}>
+          <OfflineStorage
+            app="radarr"
+            itemId={id}
+            externalId={`tmdb:${tmdbId}`}
+          />
           {!isFetching && movieFilesError ? (
             <Alert kind={kinds.DANGER}>
               {translate('LoadingMovieFilesFailed')}
