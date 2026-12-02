@@ -42,7 +42,9 @@ namespace NzbDrone.Core.Download
 
         public static OfflineItem Item(Movie movie)
         {
-            return new OfflineItem(movie?.Id ?? 0, movie == null ? null : "tmdb:" + movie.TmdbId, null, null);
+            return movie?.MovieMetadata?.Value?.TmdbId > 0
+                ? new OfflineItem(movie.Id, "tmdb:" + movie.TmdbId, null, null)
+                : new OfflineItem(0, null, null, null);
         }
 
         public static IEnumerable<OfflineItem> Members(RemoteMovie release)
